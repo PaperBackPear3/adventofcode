@@ -1,6 +1,7 @@
 from sys import argv
 import os
 import math
+import time
 
 file_name = argv[1]
 
@@ -89,11 +90,13 @@ def get_player_rank_in_game(index, all_players):
     return player_rank_score
 
 
-all_players = prepare_input(read_lines)
+start = time.time()
 
+all_players = prepare_input(read_lines)
 res = 0
 for index, player in enumerate(all_players):
     rank = get_player_rank_in_game(index, all_players)
     res += rank * player[1]
-
+end = time.time()
+print(end - start)
 print(res)
