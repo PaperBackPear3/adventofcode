@@ -1,4 +1,4 @@
-with open("sample.txt", "r") as f:
+with open("input.txt", "r") as f:
     content = f.read()
 
 # Split by empty line
@@ -52,4 +52,21 @@ def merge_ranges(ranges):
 
 # Merge overlapping ranges
 merged_ranges = merge_ranges(rangeIDs)
-print(f"\nMerged ranges: {merged_ranges}")
+
+count = 0
+for id in FreshIDS:
+    for min, max in merged_ranges:
+        if id >= min and id <= max:
+            count = count + 1
+
+print(count)
+
+
+def part2(ranges):
+    sum = 0
+    for min, max in ranges:
+        sum += (max - min) + 1
+    print(sum)
+
+
+part2(merged_ranges)
