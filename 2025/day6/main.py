@@ -1,4 +1,4 @@
-with open("input.txt", "r") as f:
+with open("sample.txt", "r") as f:
     lines = f.read().strip().split("\n")
 
 # Last line goes to operations array
@@ -20,21 +20,31 @@ if rows:
 print("Input:", input_data)
 print("Operations:", operations)
 
-# Perform operations on each column
-results = []
-for i, column in enumerate(input_data):
-    if i < len(operations):
-        op = operations[i]
-        if op == "+":
-            result = sum(column)
-        elif op == "*":
-            result = 1
-            for num in column:
-                result *= num
-        else:
-            result = 0
-        results.append(result)
-        print(f"Column {i} {op}: {result}")
+adjusted_numbers = []
+for col in input_data:
+    rightmost_digits = [num % 10 for num in col]
+    # Remove rightmost digit from each number
+    col[:] = [num // 10 for num in col]
+    # Remove zeros
+    col[:] = [num for num in col if num != 0]
+    print(f"After removing rightmost digit: {col}")
+    adjusted_numbers.append(int("".join(map(str, rightmost_digits))))
 
-print("\nResults:", results)
-print("\nResults:", sum(results))
+# # Perform operations on each column
+# results = []
+# for i, column in enumerate(input_data):
+#     if i < len(operations):
+#         op = operations[i]
+#         if op == "+":
+#             result = sum(column)
+#         elif op == "*":
+#             result = 1
+#             for num in column:
+#                 result *= num
+#         else:
+#             result = 0
+#         results.append(result)
+#         print(f"Column {i} {op}: {result}")
+
+# print("\nResults:", results)
+# print("\nResults:", sum(results))
