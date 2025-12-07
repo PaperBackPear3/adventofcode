@@ -58,16 +58,43 @@ split_count = 0
 if start_pos is not None:
     for row_index, rows in enumerate(map_grid):
         if row_index == start_pos[0] and row_index + 1 < len(map_grid):
-            map_grid[row_index + 1][start_pos[1]] = "|"
+            map_grid[row_index + 1][start_pos[1]] = "1"
+            continue
         else:
             for col_index, cell in enumerate(rows):
-                if cell == "|" and row_index + 1 < len(map_grid):
+                if str.isdigit(cell) and row_index + 1 < len(map_grid):
                     if map_grid[row_index + 1][col_index] != "^":
-                        map_grid[row_index + 1][col_index] = "|"
+                        if str.isdigit(map_grid[row_index + 1][col_index]):
+                            map_grid[row_index + 1][col_index] = str(
+                                int(map_grid[row_index + 1][col_index])
+                                + int(map_grid[row_index][col_index])
+                            )
+                        else:
+                            map_grid[row_index + 1][col_index] = map_grid[row_index][
+                                col_index
+                            ]
                     else:
                         split_count = split_count + 1
-                        map_grid[row_index + 1][col_index + 1] = "|"
-                        map_grid[row_index + 1][col_index - 1] = "|"
+                        if str.isdigit(map_grid[row_index + 1][col_index + 1]):
+                            map_grid[row_index + 1][col_index + 1] = str(
+                                int(map_grid[row_index + 1][col_index + 1])
+                                + int(map_grid[row_index][col_index])
+                            )
+                        else:
+                            map_grid[row_index + 1][col_index + 1] = map_grid[
+                                row_index
+                            ][col_index]
+
+                        if str.isdigit(map_grid[row_index + 1][col_index - 1]):
+                            map_grid[row_index + 1][col_index - 1] = str(
+                                int(map_grid[row_index + 1][col_index - 1])
+                                + int(map_grid[row_index][col_index])
+                            )
+                        else:
+                            map_grid[row_index + 1][col_index - 1] = map_grid[
+                                row_index
+                            ][col_index]
+
 
 print()
 print("Map after processing:")
@@ -85,3 +112,9 @@ for row in map_grid:
             print(cell, end="")
     print()  # New line after each row
 print(split_count)
+
+
+# Sum all numbers in the last line
+last_row = map_grid[-1]
+total = sum(int(cell) for cell in last_row if str.isdigit(cell))
+print(f"Sum of numbers in last line: {total}")
