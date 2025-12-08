@@ -27,35 +27,41 @@ def calcDistance(box1: boxCoordinates, box2: boxCoordinates) -> float:
 # Read the boxes from sample.txt
 boxes = read_boxes("sample.txt")
 
-circuits = set()
+circuits = []
+# Repeat the process 10 times
+for iteration in range(10):
+    # Find the closest pair of boxes
+    min_distance = float("inf")
+    closest_pair = None
 
-# Find the closest pair of boxes
-min_distance = float("inf")
-closest_pair = None
+    for i, box in enumerate(boxes):
+        for j in range(i + 1, len(boxes)):
+            # Skip if this pair is already in a circuit
+            pair = (i, j)
+            already_in_circuit = False
+            for circuit in circuits:
+                if pair in circuit:
+                    already_in_circuit = True
+                    break
 
-for i, box1 in enumerate(boxes):
-    for j in range(i + 1, len(boxes)):
-        # Skip if pair already exists in circuits (in either direction)
-        if (i, j) in circuits or (j, i) in circuits:
-            continue
+            if already_in_circuit:
+                continue
 
-        distance = calcDistance(box1, boxes[j])
-        if distance < min_distance:
-            min_distance = distance
-            closest_pair = (i, j)
+            distance = calcDistance(box, boxes[j])
+            if distance < min_distance:
+                min_distance = distance
+                closest_pair = (i, j)
 
-if closest_pair:
-    i, j = closest_pair
-    box1 = boxes[i]
-    box2 = boxes[j]
-    print(f"Closest pair of boxes:")
-    print(f"  Box {i}: ({box1.x}, {box1.y}, {box1.z})")
-    print(f"  Box {j}: ({box2.x}, {box2.y}, {box2.z})")
-    print(f"  Distance: {min_distance:.2f}")
-
-    # Check if pair is already in circuits set
-    if closest_pair in circuits:
-        print("  This pair is already in the circuits set. Skipping.")
-    else:
-        circuits.add(closest_pair)
-        print("  This pair has been added to the circuits set.")
+    if closest_pair:
+        i, j = closest_pair
+        if not circuits:
+            circuits.append([closest_pair])
+        else:
+            found = False
+            for circuit in circuits:
+                if i in circuit or j in circuit:
+                    circuit.append(closest_pair)
+                    found = True
+                    break
+            if not found:
+                circuits.append([closest_pair])
