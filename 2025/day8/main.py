@@ -59,9 +59,15 @@ for iteration in range(10):
         else:
             found = False
             for circuit in circuits:
-                if i in circuit or j in circuit:
-                    circuit.append(closest_pair)
-                    found = True
+                # Check if i or j appears in any tuple within this circuit
+                for pair in circuit:
+                    if i in pair or j in pair:
+                        circuit.append(closest_pair)
+                        found = True
+                        break
+                if found:
                     break
             if not found:
                 circuits.append([closest_pair])
+
+print(circuits)
