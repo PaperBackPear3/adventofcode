@@ -28,8 +28,10 @@ def calcDistance(box1: boxCoordinates, box2: boxCoordinates) -> float:
 boxes = read_boxes("sample.txt")
 
 circuits = []
+MAX_T = 10
+count = 0
 # Repeat the process 10 times
-for iteration in range(10):
+while count < MAX_T:
     # Find the closest pair of boxes
     min_distance = float("inf")
     closest_pair = None
@@ -56,6 +58,8 @@ for iteration in range(10):
         i, j = closest_pair
         if not circuits:
             circuits.append([closest_pair])
+            count = count + 1
+
         else:
             found = False
             for circuit in circuits:
@@ -64,10 +68,13 @@ for iteration in range(10):
                     if i in pair or j in pair:
                         circuit.append(closest_pair)
                         found = True
+                        count = count + 1
                         break
                 if found:
                     break
             if not found:
                 circuits.append([closest_pair])
+                count = count + 1
+
 
 print(circuits)
