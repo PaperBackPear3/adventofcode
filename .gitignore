@@ -1,3 +1,6 @@
 adventofcode
 .DS_Store
 node_modules/
+
+# Advent of Code puzzle inputs and samples must not be redistributed
+*.txt
