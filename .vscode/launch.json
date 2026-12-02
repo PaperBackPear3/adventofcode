@@ -33,6 +33,15 @@
             "console": "integratedTerminal",
             "skipFiles": ["<node_internals>/**"]
         },
+        {
+            "name": "Node 24+: Debug Current TypeScript File",
+            "type": "node",
+            "request": "launch",
+            "program": "${file}",
+            "cwd": "${fileDirname}",
+            "console": "integratedTerminal",
+            "skipFiles": ["<node_internals>/**"]
+        },
         {}
     ]
 }
