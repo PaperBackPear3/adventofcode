@@ -1,0 +1,16 @@
+{
+  "name": "aoc-2026",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "day": "node day${DAY}/main.ts",
+    "check": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

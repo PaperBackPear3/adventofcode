@@ -11,20 +11,27 @@ export function readInput(dir: string, fallback = "input.txt"): string {
   return readFileSync(resolve(dir, file), "utf8").trimEnd();
 }
 
+/** Split into rows (LF or CRLF), keeping empty rows. Example: lines("a\nb") -> ["a", "b"]. */
 export const lines = (text: string): string[] => text.split(/\r?\n/);
+/** Extract all signed integers. Example: ints("x=-12, y=3") -> [-12, 3]. */
 export const ints = (text: string): number[] => (text.match(/-?\d+/g) ?? []).map(Number);
+/** Split into Unicode characters. Example: chars("roy") -> ["r", "o", "y"]. */
 export const chars = (text: string): string[] => Array.from(text);
+/** Split on any whitespace. Example: words(" a\tb c ") -> ["a", "b", "c"]. */
 export const words = (text: string): string[] => text.match(/\S+/g) ?? [];
 
+/** Split into sections separated by blank lines. Example: blocks("a\nb\n\nc") -> ["a\nb", "c"]. */
 export function blocks(text: string): string[] {
   const normalized = text.replace(/\r\n/g, "\n").replace(/^\n+|\n+$/g, "");
   return normalized === "" ? [] : normalized.split(/\n[ \t]*\n(?:[ \t]*\n)*/);
 }
 
+/** Integers per row. Example: intRows("1 -2\n3,4") -> [[1, -2], [3, 4]]. */
 export function intRows(text: string): number[][] {
   return text === "" ? [] : lines(text.replace(/(?:\r?\n)+$/g, "")).map(ints);
 }
 
+/** Count occurrences in one pass. Example: frequencies("roygr").get("r") -> 2. */
 export function frequencies<T>(values: Iterable<T>): Map<T, number> {
   const counts = new Map<T, number>();
   for (const value of values) {
@@ -33,6 +40,7 @@ export function frequencies<T>(values: Iterable<T>): Map<T, number> {
   return counts;
 }
 
+/** Group values by a computed key. Example: groupBy([1, 2, 3], n => n % 2).get(1) -> [1, 3]. */
 export function groupBy<T, K>(values: Iterable<T>, keyOf: (value: T) => K): Map<K, T[]> {
   const groups = new Map<K, T[]>();
   for (const value of values) {
@@ -66,9 +74,12 @@ export function cyclic<T>(values: ArrayLike<T>, index: number): T {
   return values[((index % values.length) + values.length) % values.length];
 }
 
+/** A grid coordinate as [x, y]. Example: const start: Point = [0, 0]. */
 export type Point = readonly [x: number, y: number];
 
+/** Parse a rectangular character grid indexed as grid[y][x]. Example: grid("ab\ncd")[1][0] -> "c". */
 export function grid(text: string): string[][];
+/** Parse a grid and convert each cell with (char, x, y). Example: grid("12\n34", Number) -> [[1, 2], [3, 4]]. */
 export function grid<T>(text: string, parse: (char: string, x: number, y: number) => T): T[][];
 export function grid(
   text: string,
@@ -84,7 +95,7 @@ export function grid(
   return rows.map((row, y) => row.map((char, x) => parse(char, x, y)));
 }
 
-/** Cells use grid[y][x]; the factory creates each cell independently. */
+/** Create a width x height grid (grid[y][x]); each cell comes from the factory. Example: createGrid(3, 2, () => ".") */
 export function createGrid<T>(
   width: number,
   height: number,
@@ -98,6 +109,7 @@ export function createGrid<T>(
   );
 }
 
+/** Check whether integer x, y is inside the grid. Example: inBounds(grid("ab"), 1, 0) -> true. */
 export function inBounds<T>(map: readonly (readonly T[])[], x: number, y: number): boolean {
   return Number.isInteger(x) && Number.isInteger(y)
     && y >= 0 && y < map.length && x >= 0 && x < map[y].length;
@@ -106,6 +118,7 @@ export function inBounds<T>(map: readonly (readonly T[])[], x: number, y: number
 const cardinalDirections: readonly Point[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const diagonalDirections: readonly Point[] = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
 
+/** In-bounds neighbors: up, right, down, left (+ NE, SE, SW, NW with diagonals). Example: neighbors(map, 0, 0) -> [[1, 0], [0, 1]]. */
 export function neighbors<T>(
   map: readonly (readonly T[])[],
   x: number,
@@ -127,7 +140,7 @@ export function neighbors<T>(
   return result;
 }
 
-/** All [x, y] coordinates whose cell matches the predicate (or equals the given value). */
+/** All [x, y] cells equal to a value or matching a predicate. Example: findInGrid(grid("S.\n.S"), "S") -> [[0, 0], [1, 1]]. */
 export function findInGrid<T>(
   map: readonly (readonly T[])[],
   match: T | ((cell: T, x: number, y: number) => boolean),
