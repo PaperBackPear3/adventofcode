@@ -24,6 +24,11 @@ CLI-selected file (default `input.txt`) and removes trailing whitespace.
 - `groupByRow(points)` / `groupByCol(points)`: group `[x, y]` points into a
   `Map` keyed by row `y` / column `x`, preserving input order and duplicates.
   Only rows/columns containing supplied points appear.
+- `manhattanDistance(a, b)`: Manhattan distance between two `[x, y]` points.
+- `gcd(a, b)` / `lcm(...values)`: integer GCD and LCM helpers; LCM validates
+  safe integer results.
+- `mergeRanges(ranges)`: sort and merge overlapping or adjacent inclusive
+  integer ranges without mutating the input.
 - `cyclic(sequence, index)`: wrap-around access for repeating patterns
   (negative indices count from the end).
 - `grid(text, parse?)`: rectangular character grid, optionally converting cells

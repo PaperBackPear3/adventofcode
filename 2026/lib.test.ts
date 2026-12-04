@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  blocks, chars, createGrid, cyclic, findInGrid, frequencies, grid, groupBy, groupByCol,
-  groupByRow, inBounds, intRows, ints, lines, neighbors, positions, positionsInGrid, words,
+  blocks, chars, createGrid, cyclic, findInGrid, frequencies, gcd, grid, groupBy, groupByCol,
+  groupByRow, inBounds, intRows, ints, lcm, lines, manhattanDistance, mergeRanges, neighbors,
+  positions, positionsInGrid, words,
 } from "./lib.ts";
 
 test("input parsers handle separators, signs, empty input, and CRLF", () => {
@@ -119,4 +120,35 @@ test("point grouping separates rows and columns and preserves input order and id
   assert.equal(cols.get(3)?.[0], points[0]);
   assert.equal(groupByRow([]).size, 0);
   assert.equal(groupByCol([]).size, 0);
+});
+
+test("Manhattan distance handles direction and negative coordinates", () => {
+  assert.equal(manhattanDistance([1, 2], [4, 6]), 7);
+  assert.equal(manhattanDistance([4, 6], [1, 2]), 7);
+  assert.equal(manhattanDistance([-2, 3], [1, -1]), 7);
+  assert.equal(manhattanDistance([1, 1], [1, 1]), 0);
+});
+
+test("GCD and LCM handle signs, zero, multiple values, and unsafe inputs", () => {
+  assert.equal(gcd(54, 24), 6);
+  assert.equal(gcd(-54, 24), 6);
+  assert.equal(gcd(0, 0), 0);
+  assert.equal(lcm(3, 4, 5), 60);
+  assert.equal(lcm(-6, 8), 24);
+  assert.equal(lcm(0, 8), 0);
+  assert.equal(lcm(), 1);
+  assert.throws(() => gcd(1.5, 2), RangeError);
+  assert.throws(() => lcm(Number.MAX_SAFE_INTEGER, 2), RangeError);
+});
+
+test("inclusive range merging sorts, merges overlap and adjacency, and preserves input", () => {
+  const input = [[8, 10], [1, 3], [3, 5], [-2, -2], [12, 12]] as const;
+  assert.deepEqual(mergeRanges(input), [[-2, -2], [1, 5], [8, 10], [12, 12]]);
+  assert.deepEqual(input, [[8, 10], [1, 3], [3, 5], [-2, -2], [12, 12]]);
+  assert.deepEqual(mergeRanges([]), []);
+  assert.deepEqual(mergeRanges([[Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]]), [
+    [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
+  ]);
+  assert.throws(() => mergeRanges([[2, 1]]), RangeError);
+  assert.throws(() => mergeRanges([[0.5, 2]]), RangeError);
 });

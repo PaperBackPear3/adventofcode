@@ -77,6 +77,61 @@ export function cyclic<T>(values: ArrayLike<T>, index: number): T {
 /** A grid coordinate as [x, y]. Example: const start: Point = [0, 0]. */
 export type Point = readonly [x: number, y: number];
 
+/** Manhattan distance between two [x, y] points. Example: manhattanDistance([1, 2], [4, 6]) -> 7. */
+export function manhattanDistance(a: Point, b: Point): number {
+  return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+}
+
+/** Greatest common divisor of safe integers; the result is non-negative. Example: gcd(54, 24) -> 6. */
+export function gcd(a: number, b: number): number {
+  if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) {
+    throw new RangeError("GCD inputs must be safe integers");
+  }
+  a = Math.abs(a);
+  b = Math.abs(b);
+  while (b !== 0) [a, b] = [b, a % b];
+  return a;
+}
+
+/** Least common multiple of safe integers; lcm() is 1 and any zero input gives 0. */
+export function lcm(...values: number[]): number {
+  let result = 1;
+  for (const value of values) {
+    if (!Number.isSafeInteger(value)) {
+      throw new RangeError("LCM inputs must be safe integers");
+    }
+    if (result === 0 || value === 0) {
+      result = 0;
+      continue;
+    }
+    result = Math.abs((result / gcd(result, value)) * value);
+    if (!Number.isSafeInteger(result)) {
+      throw new RangeError("LCM result exceeds the safe integer range");
+    }
+  }
+  return result;
+}
+
+/** Merge overlapping or adjacent inclusive integer ranges without mutating input. */
+export function mergeRanges(
+  ranges: Iterable<readonly [start: number, end: number]>,
+): [start: number, end: number][] {
+  const sorted = Array.from(ranges, ([start, end]): [number, number] => {
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end) {
+      throw new RangeError("Ranges must have ordered safe integer bounds");
+    }
+    return [start, end];
+  }).sort(([aStart, aEnd], [bStart, bEnd]) => aStart - bStart || aEnd - bEnd);
+
+  const merged: [number, number][] = [];
+  for (const [start, end] of sorted) {
+    const previous = merged.at(-1);
+    if (previous && start <= previous[1] + 1) previous[1] = Math.max(previous[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+}
+
 /** Map each grid value to its [x, y] coordinates in row-major order. Example: positionsInGrid(grid("#.\n.#")).get("#") -> [[0, 0], [1, 1]]. */
 export function positionsInGrid<T>(map: readonly (readonly T[])[]): Map<T, Point[]> {
   const result = new Map<T, Point[]>();
