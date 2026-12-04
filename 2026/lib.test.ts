@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  blocks, chars, createGrid, cyclic, findInGrid, frequencies, grid, groupBy, inBounds, intRows,
-  ints, lines, neighbors, positions, words,
+  blocks, chars, createGrid, cyclic, findInGrid, frequencies, grid, groupBy, groupByCol,
+  groupByRow, inBounds, intRows, ints, lines, neighbors, positions, positionsInGrid, words,
 } from "./lib.ts";
 
 test("input parsers handle separators, signs, empty input, and CRLF", () => {
@@ -80,4 +80,43 @@ test("positions, cyclic access, and grid search", () => {
   const map = grid("r.y\n.rv");
   assert.deepEqual(findInGrid(map, "r"), [[0, 0], [1, 1]]);
   assert.deepEqual(findInGrid(map, (cell, x) => cell !== "." && x === 2), [[2, 0], [2, 1]]);
+});
+
+test("grid positions group every value by row-major [x, y] coordinates", () => {
+  assert.deepEqual([...positionsInGrid(grid("#..\n.##"))], [
+    ["#", [[0, 0], [1, 1], [2, 1]]],
+    [".", [[1, 0], [2, 0], [0, 1]]],
+  ]);
+});
+
+test("grid positions handle empty and ragged grids and preserve key identity", () => {
+  const first = {};
+  const second = {};
+  const map: readonly (readonly object[])[] = [[first, second], [], [second, first]];
+  const result = positionsInGrid(map);
+  assert.deepEqual(result.get(first), [[0, 0], [1, 2]]);
+  assert.deepEqual(result.get(second), [[1, 0], [0, 2]]);
+  assert.equal(result.get({}), undefined);
+  assert.equal(positionsInGrid([]).size, 0);
+});
+
+test("point grouping separates rows and columns and preserves input order and identity", () => {
+  const points = [[3, 2], [1, 0], [1, 2], [-1, -2]] as const;
+  const input = [...points, points[0]];
+  const rows = groupByRow(input.values());
+  const cols = groupByCol(input.values());
+  assert.deepEqual([...rows], [
+    [2, [points[0], points[2], points[0]]],
+    [0, [points[1]]],
+    [-2, [points[3]]],
+  ]);
+  assert.deepEqual([...cols], [
+    [3, [points[0], points[0]]],
+    [1, [points[1], points[2]]],
+    [-1, [points[3]]],
+  ]);
+  assert.equal(rows.get(2)?.[0], points[0]);
+  assert.equal(cols.get(3)?.[0], points[0]);
+  assert.equal(groupByRow([]).size, 0);
+  assert.equal(groupByCol([]).size, 0);
 });

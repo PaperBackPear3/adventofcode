@@ -19,6 +19,11 @@ CLI-selected file (default `input.txt`) and removes trailing whitespace.
 - `frequencies(iterable)`: occurrence counts in a `Map`, in one pass.
 - `groupBy(iterable, keyOf)`: group values by a computed key, in one pass.
 - `positions(iterable)`: `Map` from each value to all indices where it occurs.
+- `positionsInGrid(grid)`: `Map` from each cell value to its `[x, y]`
+  coordinates, in row-major order.
+- `groupByRow(points)` / `groupByCol(points)`: group `[x, y]` points into a
+  `Map` keyed by row `y` / column `x`, preserving input order and duplicates.
+  Only rows/columns containing supplied points appear.
 - `cyclic(sequence, index)`: wrap-around access for repeating patterns
   (negative indices count from the end).
 - `grid(text, parse?)`: rectangular character grid, optionally converting cells
@@ -36,7 +41,9 @@ Grids are indexed as `grid[y][x]`. Maps support `.get(key)`, `.set(key, value)`,
 `.has(key)`, and iteration; missing keys return `undefined`.
 
 ```ts
-import { readInput, chars, frequencies, grid, neighbors } from "../lib.ts";
+import {
+  readInput, chars, frequencies, grid, neighbors, findInGrid, groupByRow, groupByCol,
+} from "../lib.ts";
 
 const input = readInput(import.meta.dirname);
 const colors = chars(input); // One-line input, such as "roygbvroygbv"
@@ -46,6 +53,10 @@ const positions = grid("roy\ngbv");
 for (const [x, y] of neighbors(positions, 0, 0)) {
   console.log(positions[y][x]);
 }
+
+const trees = findInGrid(grid("#.#\n..#"), "#");
+console.log(groupByRow(trees).get(0)); // [[0, 0], [2, 0]]
+console.log(groupByCol(trees).get(2)); // [[2, 0], [2, 1]]
 ```
 
 From `2026/`, run `npm run check` for type checking and

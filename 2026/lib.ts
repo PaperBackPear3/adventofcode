@@ -77,6 +77,30 @@ export function cyclic<T>(values: ArrayLike<T>, index: number): T {
 /** A grid coordinate as [x, y]. Example: const start: Point = [0, 0]. */
 export type Point = readonly [x: number, y: number];
 
+/** Map each grid value to its [x, y] coordinates in row-major order. Example: positionsInGrid(grid("#.\n.#")).get("#") -> [[0, 0], [1, 1]]. */
+export function positionsInGrid<T>(map: readonly (readonly T[])[]): Map<T, Point[]> {
+  const result = new Map<T, Point[]>();
+  for (let y = 0; y < map.length; y++) {
+    for (let x = 0; x < map[y].length; x++) {
+      const value = map[y][x];
+      const list = result.get(value);
+      if (list) list.push([x, y]);
+      else result.set(value, [[x, y]]);
+    }
+  }
+  return result;
+}
+
+/** Group [x, y] points by row y, preserving input order. Example: groupByRow([[1, 2], [3, 2]]).get(2) -> [[1, 2], [3, 2]]. */
+export function groupByRow(points: Iterable<Point>): Map<number, Point[]> {
+  return groupBy(points, ([, y]) => y);
+}
+
+/** Group [x, y] points by column x, preserving input order. Example: groupByCol([[1, 2], [1, 3]]).get(1) -> [[1, 2], [1, 3]]. */
+export function groupByCol(points: Iterable<Point>): Map<number, Point[]> {
+  return groupBy(points, ([x]) => x);
+}
+
 /** Parse a rectangular character grid indexed as grid[y][x]. Example: grid("ab\ncd")[1][0] -> "c". */
 export function grid(text: string): string[][];
 /** Parse a grid and convert each cell with (char, x, y). Example: grid("12\n34", Number) -> [[1, 2], [3, 4]]. */
