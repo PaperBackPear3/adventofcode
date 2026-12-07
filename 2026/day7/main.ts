@@ -12,4 +12,6 @@ const unresolved = coordinates.resolvePositions()
 //   })),
 // )
 console.log(coordinates.get('SHOVEL')?.position)
+console.log(coordinates.get('X')?.position)
+console.log(coordinates.get('GG')?.position)
 if (unresolved.length > 0) console.log('Unresolved positions:', unresolved)
