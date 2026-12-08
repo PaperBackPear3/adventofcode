@@ -10,6 +10,12 @@ type CoordinateEntry = {
   position?: Point
 }
 
+type LinearEquation = {
+  coefficients: Map<number, number>
+  x: number
+  y: number
+}
+
 function parsePoint(value: string, lineNumber: number): Point {
   const match = /^([+-]?\d+),([+-]?\d+)$/.exec(value)
   if (!match) {
@@ -66,47 +72,139 @@ export class CoordinateMap extends Map<string, CoordinateEntry> {
   }
 
   resolvePositions(): string[] {
-    let changed = true
-    while (changed) {
-      changed = false
-      for (const [name, entry] of this) {
-        for (const definition of entry.definitions) {
-          let position: Point | undefined
-          if (definition.kind === 'at') {
-            position = definition.coordinates
-          } else if (definition.kind === 'relative') {
-            const origin = this.get(definition.from)?.position
-            if (origin) {
-              position = [
-                origin[0] + definition.offset[0],
-                origin[1] + definition.offset[1],
-              ]
-            }
-          } else {
-            const [first, second] = definition.endpoints
-            const firstPosition = this.get(first)?.position
-            const secondPosition = this.get(second)?.position
-            if (firstPosition && secondPosition) {
-              position = [
-                (firstPosition[0] + secondPosition[0]) / 2,
-                (firstPosition[1] + secondPosition[1]) / 2,
-              ]
-            }
-          }
-
-          if (position) {
-            if (entry.position === undefined) {
-              entry.position = position
-              changed = true
-            } else if (
-              position[0] !== entry.position[0] ||
-              position[1] !== entry.position[1]
-            ) {
-              throw new Error(`Inconsistent definitions for point "${name}"`)
-            }
-          }
+    const names = new Set(this.keys())
+    for (const entry of this.values()) {
+      for (const definition of entry.definitions) {
+        if (definition.kind === 'relative') names.add(definition.from)
+        if (definition.kind === 'between') {
+          names.add(definition.endpoints[0])
+          names.add(definition.endpoints[1])
         }
       }
+    }
+
+    for (const name of names) {
+      if (!this.has(name)) this.set(name, { definitions: [] })
+    }
+
+    const orderedNames = [...names].sort()
+    const columns = new Map(orderedNames.map((name, index) => [name, index]))
+    const equations: LinearEquation[] = []
+    const addEquation = (
+      terms: readonly (readonly [string, number])[],
+      x: number,
+      y: number,
+    ) => {
+      const coefficients = new Map<number, number>()
+      for (const [name, coefficient] of terms) {
+        const column = columns.get(name)!
+        const updated = (coefficients.get(column) ?? 0) + coefficient
+        if (updated === 0) coefficients.delete(column)
+        else coefficients.set(column, updated)
+      }
+      equations.push({ coefficients, x, y })
+    }
+
+    for (const [name, entry] of this) {
+      for (const definition of entry.definitions) {
+        if (definition.kind === 'at') {
+          addEquation([[name, 1]], ...definition.coordinates)
+        } else if (definition.kind === 'relative') {
+          addEquation(
+            [
+              [name, 1],
+              [definition.from, -1],
+            ],
+            ...definition.offset,
+          )
+        } else {
+          const [first, second] = definition.endpoints
+          addEquation(
+            [
+              [name, 2],
+              [first, -1],
+              [second, -1],
+            ],
+            0,
+            0,
+          )
+        }
+      }
+    }
+
+    const epsilon = 1e-9
+    const basis = new Map<number, LinearEquation>()
+    for (const equation of equations) {
+      const row: LinearEquation = {
+        coefficients: new Map(equation.coefficients),
+        x: equation.x,
+        y: equation.y,
+      }
+      while (row.coefficients.size > 0) {
+        const pivot = Math.min(...row.coefficients.keys())
+        const coefficient = row.coefficients.get(pivot)!
+        const existing = basis.get(pivot)
+        if (existing) {
+          for (const [column, value] of existing.coefficients) {
+            const updated =
+              (row.coefficients.get(column) ?? 0) - coefficient * value
+            if (Math.abs(updated) < epsilon) row.coefficients.delete(column)
+            else row.coefficients.set(column, updated)
+          }
+          row.x -= coefficient * existing.x
+          row.y -= coefficient * existing.y
+          continue
+        }
+
+        for (const [column, value] of row.coefficients) {
+          row.coefficients.set(column, value / coefficient)
+        }
+        row.x /= coefficient
+        row.y /= coefficient
+        basis.set(pivot, row)
+        break
+      }
+
+      if (
+        row.coefficients.size === 0 &&
+        (Math.abs(row.x) > epsilon || Math.abs(row.y) > epsilon)
+      ) {
+        throw new Error('Inconsistent coordinate definitions')
+      }
+    }
+
+    const pivots = [...basis.keys()].sort((a, b) => a - b)
+    for (let index = pivots.length - 1; index >= 0; index--) {
+      const pivot = pivots[index]
+      const row = basis.get(pivot)!
+      for (let earlier = 0; earlier < index; earlier++) {
+        const earlierRow = basis.get(pivots[earlier])!
+        const coefficient = earlierRow.coefficients.get(pivot) ?? 0
+        if (Math.abs(coefficient) < epsilon) continue
+        for (const [column, value] of row.coefficients) {
+          const updated =
+            (earlierRow.coefficients.get(column) ?? 0) - coefficient * value
+          if (Math.abs(updated) < epsilon) {
+            earlierRow.coefficients.delete(column)
+          } else {
+            earlierRow.coefficients.set(column, updated)
+          }
+        }
+        earlierRow.x -= coefficient * row.x
+        earlierRow.y -= coefficient * row.y
+      }
+    }
+
+    const pivotSet = new Set(pivots)
+    for (const pivot of pivots) {
+      const row = basis.get(pivot)!
+      const hasFreeVariables = [...row.coefficients.keys()].some(
+        (column) => column !== pivot && !pivotSet.has(column),
+      )
+      if (hasFreeVariables) continue
+
+      const name = orderedNames[pivot]
+      this.get(name)!.position = [row.x, row.y]
     }
 
     return [...this]
