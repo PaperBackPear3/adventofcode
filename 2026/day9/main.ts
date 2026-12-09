@@ -146,7 +146,22 @@ do {
   }
 } while (changed)
 
-console.log(input.map((row) => row.map((tile) => tile.value).join('')).join('\n'))
+const timeToPrint = input.map((row, y) =>
+  row.map((tile, x) => {
+    return tile.printTime === null
+      ? 0
+      : tile.printTime * (1 + y + 1000 * x)
+  }),
+)
+
+const totalPrintTime = timeToPrint
+  .flat()
+  .reduce((total, tileTime) => total + tileTime, 0)
+
+console.log(
+  input.map((row) => row.map((tile) => tile.value).join('')).join('\n'),
+)
+console.log(totalPrintTime)
 
 function part1(input: string[][]): number {
   return 0
