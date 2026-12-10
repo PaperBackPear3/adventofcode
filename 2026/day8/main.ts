@@ -28,8 +28,10 @@ function part1(
 ): string {
   let string = seed
   for (let steps = 0; string.length < passwordStart + passwordLength; steps++) {
+    console.log('step: ' + steps + ' string: ' + string)
     string = extendsSeed(string, steps)
   }
+  console.log('step: ' + 11 + ' string: ' + string)
 
   return string.substring(passwordStart - 1, passwordStart + passwordLength - 1)
 }
@@ -39,9 +41,9 @@ function part2(
   passwordStart: number,
   passwordLength: number,
 ): string {
-  const realStart = 100_000_000_000_000
+  // const realStart = 100_000_000_000_000
 
-  return part1(seed, passwordStart + realStart, passwordLength)
+  return part1(seed, passwordStart, passwordLength)
 }
 
 console.log('part 1:', part1(seed, passwordStart, passwordLength))
