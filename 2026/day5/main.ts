@@ -26,28 +26,66 @@ import { readInput, words } from '../lib.ts'
 // If the screen currently shows 26, pushing [bksp] would change the value to 2;
 // pushing [bksp] a second time would change the value to 0, and pushing [bksp] again would leave the value as 0.
 
-const input = words(readInput(import.meta.dirname))
+type Button = { label: string; translate: (value: number) => number }
 
-function part1(input: string[]): number {
+function processInput(input: string[]): Button[] {
+  return input.map((button) => {
+    const appendMatch = button.match(/^\[(\d+)\]$/)
+    if (appendMatch) {
+      const digits = appendMatch[1]
+      return {
+        label: button,
+        translate: (value) => Number(value === 0 ? digits : `${value}${digits}`),
+      }
+    }
+
+    const multiplyMatch = button.match(/^\[\*(\d+)\]$/)
+    if (multiplyMatch) {
+      const factor = Number(multiplyMatch[1])
+      return { label: button, translate: (value) => value * factor }
+    }
+
+    const divideMatch = button.match(/^\[\/(\d+)\]$/)
+    if (divideMatch) {
+      const divisor = Number(divideMatch[1])
+      return { label: button, translate: (value) => Math.floor(value / divisor) }
+    }
+
+    const replaceMatch = button.match(/^\[(\d+)->(\d+)\]$/)
+    if (replaceMatch) {
+      const [, from, to] = replaceMatch
+      return {
+        label: button,
+        translate: (value) => Number(value.toString().split(from).join(to)),
+      }
+    }
+
+    if (button === '[oct]') {
+      return { label: button, translate: (value) => Number(value.toString(8)) }
+    }
+    if (button === '[bksp]') {
+      return { label: button, translate: (value) => Math.floor(value / 10) }
+    }
+    throw new Error(`Unknown button: ${button}`)
+  })
+}
+
+const input = processInput(words(readInput(import.meta.dirname)))
+
+function part1(input: Button[]): number {
   // The sum of all of these numbers (counting each distinct number only once) is 4268.
   // Considering just the buttons on the Elves' fancy microwave,
   // what is the sum of every number reachable in at most three button presses?
-  // dati i bottoni dispobili (input) quali numeri riesco a generare (usndo max 3 click di bottone)?
-  // 0 => nessun bottone premuto 1? 2? 3?...
-  //es: 1: [9][oct][bksp] 9 => in ottale 11 => tolgo ultimo bit 1 ===> 3 click
-  //es: 11: [9][oct] 9 => in ottale 11 ===> 2 click
-  // posso fare tutte le possibili combinazioni partendo dai tasti di inizio [9] e vedere tutti gli altri cosa creano
 
-  const translators = input.map(createTranslator)
   const combinations: { buttons: string[]; value: number }[] = []
   const numbers = new Set([0])
 
   function generate(value: number, sequence: string[], presses: number): void {
     if (presses === 3) return
 
-    translators.forEach((translate, index) => {
+    input.forEach(({ label, translate }) => {
       const nextValue = translate(value)
-      const nextSequence = [...sequence, input[index]]
+      const nextSequence = [...sequence, label]
       combinations.push({ buttons: nextSequence, value: nextValue })
       numbers.add(nextValue)
       generate(nextValue, nextSequence, presses + 1)
@@ -63,62 +101,8 @@ function part1(input: string[]): number {
   return [...numbers].reduce((sum, value) => sum + value, 0)
 }
 
-function part2(input: string[]): number {
+function part2(input: Button[]): number {
   return 0
-}
-
-function append(value: number, digits: string): number {
-  return Number(value === 0 ? digits : `${value}${digits}`)
-}
-
-function multiply(value: number, factor: number): number {
-  return value * factor
-}
-
-function divide(value: number, divisor: number): number {
-  return Math.floor(value / divisor)
-}
-
-function replaceDigits(value: number, from: string, to: string): number {
-  return Number(value.toString().split(from).join(to))
-}
-
-function toOctal(value: number): number {
-  return Number(value.toString(8))
-}
-
-function backspace(value: number): number {
-  return Math.floor(value / 10)
-}
-
-function createTranslator(button: string): (value: number) => number {
-  const appendMatch = button.match(/^\[(\d+)\]$/)
-  if (appendMatch) {
-    const digits = appendMatch[1]
-    return (value) => append(value, digits)
-  }
-
-  const multiplyMatch = button.match(/^\[\*(\d+)\]$/)
-  if (multiplyMatch) {
-    const factor = Number(multiplyMatch[1])
-    return (value) => multiply(value, factor)
-  }
-
-  const divideMatch = button.match(/^\[\/(\d+)\]$/)
-  if (divideMatch) {
-    const divisor = Number(divideMatch[1])
-    return (value) => divide(value, divisor)
-  }
-
-  const replaceMatch = button.match(/^\[(\d+)->(\d+)\]$/)
-  if (replaceMatch) {
-    const [, from, to] = replaceMatch
-    return (value) => replaceDigits(value, from, to)
-  }
-
-  if (button === '[oct]') return toOctal
-  if (button === '[bksp]') return backspace
-  throw new Error(`Unknown button: ${button}`)
 }
 
 console.log('part 1:', part1(input))
