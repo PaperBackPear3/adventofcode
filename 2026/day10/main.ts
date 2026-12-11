@@ -7,7 +7,7 @@ function resolveValue(value: string, acc: bigint): bigint {
 }
 
 function part1(instructionLines: string[][], acc: bigint): bigint {
-  for (let i = instructionLines.length - 1; i >= 0; i--) {
+  for (let i = 0; i < instructionLines.length; i++) {
     const line = instructionLines[i]
     const [
       ,
@@ -38,69 +38,107 @@ function part1(instructionLines: string[][], acc: bigint): bigint {
 const instructionLines = lines(readInput(import.meta.dirname)).map(words)
 console.log(part1(instructionLines, 2026n).toString())
 
-type CandidatePath = {
-  acc: bigint
-  decisions: string[]
+type Interval = {
+  min: bigint
+  max: bigint
 }
 
-function conditionHolds(line: string[], acc: bigint): boolean {
-  const [ifValue1, ifCondition, ifValue2] = line.slice(6)
-
-  const left = resolveValue(ifValue1, acc)
-  const right = resolveValue(ifValue2, acc)
-  if (ifCondition === '<') return left < right
-  if (ifCondition === '>') return left > right
-  throw new Error(`Invalid condition operator: ${ifCondition}`)
+type Bounds = {
+  min?: bigint
+  max?: bigint
 }
 
-function solvePreviousAcc(line: string[], result: bigint): bigint {
+type ConditionDomains = {
+  run: Bounds[]
+  skip: Bounds[]
+}
+
+function conditionDomains(line: string[]): ConditionDomains {
+  const ifValue1 = line[6]
+  const ifCondition = line[7]
+  const ifValue2 = line[8]
+
+  const limit = resolveValue(ifValue2, 0n)
+  return ifCondition === '<'
+    ? { run: [{ max: limit - 1n }], skip: [{ min: limit }] }
+    : { run: [{ min: limit + 1n }], skip: [{ max: limit }] }
+}
+
+function intersect(interval: Interval, bounds: Bounds): Interval | undefined {
+  const min =
+    bounds.min === undefined || interval.min > bounds.min
+      ? interval.min
+      : bounds.min
+  const max =
+    bounds.max === undefined || interval.max < bounds.max
+      ? interval.max
+      : bounds.max
+  return min <= max ? { min, max } : undefined
+}
+
+function normalizeIntervals(intervals: Interval[]): Interval[] {
+  intervals.sort((a, b) => (a.min < b.min ? -1 : a.min > b.min ? 1 : 0))
+  const normalized: Interval[] = []
+
+  for (const interval of intervals) {
+    const last = normalized.at(-1)
+    if (last && interval.min <= last.max + 1n) {
+      last.max = last.max > interval.max ? last.max : interval.max
+    } else {
+      normalized.push({ ...interval })
+    }
+  }
+
+  return normalized
+}
+
+function solvePreviousInterval(line: string[], result: Interval): Interval {
   const firstValue = line[2]
   const operation = line[3]
   const secondValue = line[4]
 
-  if (firstValue === 'acc' && secondValue !== 'acc') {
+  if (firstValue === 'acc' && operation === '+') {
     const constant = resolveValue(secondValue, 0n)
-    if (operation === '+') return result - constant
-    if (operation === '-') return result + constant
-  } else if (firstValue !== 'acc' && secondValue === 'acc') {
+    return { min: result.min - constant, max: result.max - constant }
+  }
+  if (firstValue !== 'acc' && operation === '-' && secondValue === 'acc') {
     const constant = resolveValue(firstValue, 0n)
-    if (operation === '+') return result - constant
-    if (operation === '-') return constant - result
+    return { min: constant - result.max, max: constant - result.min }
   }
 
   throw new Error(`Cannot solve for acc in instruction: ${line.join(' ')}`)
 }
 
-function part2(instructionLines: string[][], result: bigint): number {
-  let paths: CandidatePath[] = [{ acc: result, decisions: [] }]
+function part2(instructionLines: string[][], result: bigint): bigint {
+  let intervals: Interval[] = [{ min: result, max: result }]
 
   for (let i = instructionLines.length - 1; i >= 0; i--) {
     const line = instructionLines[i]
-    if (!line) throw new Error(`Missing instruction at line ${i + 1}`)
 
-    const hasCondition = line.length === 9
-    const nextPaths: CandidatePath[] = []
-    for (const path of paths) {
-      const previousAcc = solvePreviousAcc(line, path.acc)
-      if (!hasCondition || conditionHolds(line, previousAcc)) {
-        nextPaths.push({
-          acc: previousAcc,
-          decisions: [...path.decisions, `${i + 1}:run`],
-        })
+    const domains =
+      line.length === 9 ? conditionDomains(line) : { run: [{}], skip: [] }
+    const previousIntervals: Interval[] = []
+    for (const interval of intervals) {
+      const previousIfRun = solvePreviousInterval(line, interval)
+      for (const bounds of domains.run) {
+        const candidate = intersect(previousIfRun, bounds)
+        if (candidate) previousIntervals.push(candidate)
       }
 
-      if (hasCondition && !conditionHolds(line, path.acc)) {
-        nextPaths.push({
-          acc: path.acc,
-          decisions: [...path.decisions, `${i + 1}:skip`],
-        })
+      for (const bounds of domains.skip) {
+        const candidate = intersect(interval, bounds)
+        if (candidate) previousIntervals.push(candidate)
       }
     }
 
-    paths = nextPaths
+    intervals = normalizeIntervals(previousIntervals)
   }
 
-  return paths.length
+  const count = intervals.reduce(
+    (sum, interval) => sum + interval.max - interval.min + 1n,
+    0n,
+  )
+  return count
 }
 
-console.log(part2(instructionLines, 2026n))
+console.log(part2(instructionLines, 2026n).toString())
