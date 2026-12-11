@@ -1,5 +1,4 @@
-import { readInput, grid, positionsInGrid, type Point, words } from '../lib.ts'
-import { paintGrid } from '../paint.ts'
+import { readInput, words } from '../lib.ts'
 
 // [A]: When pressed, appends A to the displayed value.
 // (If the displayed value was 0, it is replaced with A instead.) So,
@@ -30,36 +29,23 @@ import { paintGrid } from '../paint.ts'
 let input = words(readInput(import.meta.dirname))
 input = input.map((value) => value.replace(/^\[|\]$/g, ''))
 console.log(input)
-function part1(input: string[]): string {
-  let startVal: string = '0'
-  input.forEach((rule) => {
-    if (rule.charCodeAt(0) === '*'.charCodeAt(0)) {
-      startVal = String(BigInt(startVal) * BigInt(rule.slice(1)))
-    } else if (rule.charCodeAt(0) === '/'.charCodeAt(0)) {
-      startVal = String(BigInt(startVal) / BigInt(rule.slice(1)))
-    } else if (rule.charCodeAt(1) === '-'.charCodeAt(0)) {
-      const A = rule[0]
-      const B = rule.charAt(3)
-      const digits = startVal.split('')
-      for (let a = 0; a < digits.length; a++) {
-        if (digits[a] === A) {
-          digits.splice(a, 1, B)
-        }
-      }
-      startVal = digits.join('')
-    } else if (rule.charCodeAt(0) === 'b'.charCodeAt(0)) {
-      startVal = startVal.length > 1 ? startVal.slice(0, -1) : '0'
-    } else if (rule.charCodeAt(0) === 'o'.charCodeAt(0)) {
-      startVal = BigInt(startVal).toString(8)
-    } else {
-      if (startVal === '0') {
-        startVal = rule
-      } else {
-        startVal += rule
-      }
-    }
+
+function part1(input: string[]): number {
+  let sum: number = 0
+
+  // The sum of all of these numbers (counting each distinct number only once) is 4268.
+  // Considering just the buttons on the Elves' fancy microwave,
+  // what is the sum of every number reachable in at most three button presses?
+  // dati i bottoni dispobili (input) quali numeri riesco a generare (usndo max 3 click di bottone)?
+  // 0 => nessun bottone premuto 1? 2? 3?...
+  //es: 1: [9][oct][bksp] 9 => in ottale 11 => tolgo ultimo bit 1 ===> 3 click
+  //es: 11: [9][oct] 9 => in ottale 11 ===> 2 click
+  // posso fare tutte le possibili combinazioni partendo dai tasti di inizio [9] e vedere tutti gli altri cosa creano
+  const validStarts = input.filter((value) => /^\d+$/.test(value))
+  validStarts.map((start) => {
+    for (let i = 0; i < 2; i++) {}
   })
-  return startVal
+  return sum
 }
 
 function part2(input: string[]): number {
