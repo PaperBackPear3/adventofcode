@@ -43,39 +43,6 @@ type Interval = {
   max: bigint
 }
 
-type Bounds = {
-  min?: bigint
-  max?: bigint
-}
-
-type ConditionDomains = {
-  run: Bounds[]
-  skip: Bounds[]
-}
-
-function conditionDomains(line: string[]): ConditionDomains {
-  const ifValue1 = line[6]
-  const ifCondition = line[7]
-  const ifValue2 = line[8]
-
-  const limit = resolveValue(ifValue2, 0n)
-  return ifCondition === '<'
-    ? { run: [{ max: limit - 1n }], skip: [{ min: limit }] }
-    : { run: [{ min: limit + 1n }], skip: [{ max: limit }] }
-}
-
-function intersect(interval: Interval, bounds: Bounds): Interval | undefined {
-  const min =
-    bounds.min === undefined || interval.min > bounds.min
-      ? interval.min
-      : bounds.min
-  const max =
-    bounds.max === undefined || interval.max < bounds.max
-      ? interval.max
-      : bounds.max
-  return min <= max ? { min, max } : undefined
-}
-
 function normalizeIntervals(intervals: Interval[]): Interval[] {
   intervals.sort((a, b) => (a.min < b.min ? -1 : a.min > b.min ? 1 : 0))
   const normalized: Interval[] = []
@@ -92,42 +59,50 @@ function normalizeIntervals(intervals: Interval[]): Interval[] {
   return normalized
 }
 
-function solvePreviousInterval(line: string[], result: Interval): Interval {
-  const firstValue = line[2]
-  const operation = line[3]
-  const secondValue = line[4]
-
-  if (firstValue === 'acc' && operation === '+') {
-    const constant = resolveValue(secondValue, 0n)
-    return { min: result.min - constant, max: result.max - constant }
-  }
-  if (firstValue !== 'acc' && operation === '-' && secondValue === 'acc') {
-    const constant = resolveValue(firstValue, 0n)
-    return { min: constant - result.max, max: constant - result.min }
-  }
-
-  throw new Error(`Cannot solve for acc in instruction: ${line.join(' ')}`)
-}
-
-function part2(instructionLines: string[][], result: bigint): bigint {
-  let intervals: Interval[] = [{ min: result, max: result }]
+function part2(instructionLines: string[][], target: bigint): bigint {
+  let intervals: Interval[] = [{ min: target, max: target }]
 
   for (let i = instructionLines.length - 1; i >= 0; i--) {
     const line = instructionLines[i]
-
-    const domains =
-      line.length === 9 ? conditionDomains(line) : { run: [{}], skip: [] }
+    const firstValue = line[2]
+    const constant = BigInt(firstValue === 'acc' ? line[4] : firstValue)
     const previousIntervals: Interval[] = []
+
     for (const interval of intervals) {
-      const previousIfRun = solvePreviousInterval(line, interval)
-      for (const bounds of domains.run) {
-        const candidate = intersect(previousIfRun, bounds)
-        if (candidate) previousIntervals.push(candidate)
+      // Undo the calculation for values where the condition is true.
+      let min =
+        firstValue === 'acc'
+          ? interval.min - constant
+          : constant - interval.max
+      let max =
+        firstValue === 'acc'
+          ? interval.max - constant
+          : constant - interval.min
+
+      if (line.length === 9) {
+        const limit = BigInt(line[8])
+
+        if (line[7] === '<') {
+          max = max < limit - 1n ? max : limit - 1n
+
+          // The condition is false at and above the limit, so acc is unchanged.
+          const skipMin = interval.min > limit ? interval.min : limit
+          if (skipMin <= interval.max) {
+            previousIntervals.push({ min: skipMin, max: interval.max })
+          }
+        } else {
+          min = min > limit + 1n ? min : limit + 1n
+
+          // The condition is false at and below the limit, so acc is unchanged.
+          const skipMax = interval.max < limit ? interval.max : limit
+          if (interval.min <= skipMax) {
+            previousIntervals.push({ min: interval.min, max: skipMax })
+          }
+        }
       }
 
-      for (const bounds of domains.skip) {
-        const candidate = intersect(interval, bounds)
-        if (candidate) previousIntervals.push(candidate)
+      if (min <= max) {
+        previousIntervals.push({ min, max })
       }
     }
 
