@@ -35,7 +35,8 @@ function processInput(input: string[]): Button[] {
       const digits = appendMatch[1]
       return {
         label: button,
-        translate: (value) => Number(value === 0 ? digits : `${value}${digits}`),
+        translate: (value) =>
+          Number(value === 0 ? digits : `${value}${digits}`),
       }
     }
 
@@ -48,7 +49,10 @@ function processInput(input: string[]): Button[] {
     const divideMatch = button.match(/^\[\/(\d+)\]$/)
     if (divideMatch) {
       const divisor = Number(divideMatch[1])
-      return { label: button, translate: (value) => Math.floor(value / divisor) }
+      return {
+        label: button,
+        translate: (value) => Math.floor(value / divisor),
+      }
     }
 
     const replaceMatch = button.match(/^\[(\d+)->(\d+)\]$/)
@@ -93,9 +97,9 @@ function part1(input: Button[]): number {
   }
 
   generate(0, [], 0)
-  combinations.forEach(({ buttons, value }) => {
-    console.log(`${buttons.join(' ')} => ${value}`)
-  })
+  // combinations.forEach(({ buttons, value }) => {
+  //   console.log(`${buttons.join(' ')} => ${value}`)
+  // })
 
   console.log('numbers:', [...numbers])
   return [...numbers].reduce((sum, value) => sum + value, 0)
