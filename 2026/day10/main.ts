@@ -9,7 +9,7 @@ function resolveValue(value: string, acc: bigint): bigint {
 function part1(instructionLines: string[][], acc: bigint): bigint {
   for (let i = instructionLines.length - 1; i >= 0; i--) {
     const line = instructionLines[i]
-    const [target, equals, firstVal, operation, secondVal, ifKeyword, ifValue1, ifCondition, ifValue2] = line
+    const [, , firstVal, operation, secondVal, , ifValue1, ifCondition, ifValue2] = line
 
     if (line.length === 9) {
       const left = resolveValue(ifValue1, acc)
@@ -34,8 +34,11 @@ function part2(instructionLines: string[][], result: number): number {
   let validStardID = 0
   for (let i = instructionLines.length - 1; i >= 0; i--) {
     const line = instructionLines[i]
-    const [target, equals, firstVal, operation, secondVal, ifKeyword, ifValue1, ifCondition, ifValue2] = line
+    let [targetResult, equals, firstVal, operation, secondVal, ifKeyword, ifValue1, ifCondition, ifValue2] = line
 
+    if (i === instructionLines.length - 1) {
+      targetResult = result.toString()
+    }
     // if (line.length === 9) {
     //   const left = resolveValue(ifValue1, acc)
     //   const right = resolveValue(ifValue2, acc)
