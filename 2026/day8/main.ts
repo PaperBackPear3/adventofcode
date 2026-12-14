@@ -42,9 +42,10 @@ function part2(
   passwordLength: number,
 ): string {
   // const realStart = 100_000_000_000_000
-
-  return part1(seed, passwordStart, passwordLength)
+  return ''
 }
+
+function posInBlockAndBlock(index) {}
 
 console.log('part 1:', part1(seed, passwordStart, passwordLength))
 console.log('part 2:', part2(seed, passwordStart, passwordLength))
